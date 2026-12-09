@@ -49,13 +49,24 @@ textarea { width:100%; min-height:120px; font-size:15px; padding:10px; border:1p
 #rVerdict { border-radius:14px; padding:22px 16px; color:#fff; text-align:center; }
 #rVerdict .big { font-size:28px; font-weight:800; }
 #rVerdict.ok { background:var(--ok); } #rVerdict.warn { background:var(--warn); } #rVerdict.bad { background:var(--bad); }
+.row2 { display:grid; grid-template-columns:1fr 2fr; gap:10px; }
+.hint { background:#f1f7f4; border-radius:10px; padding:10px 12px; font-size:14px; margin:10px 0 8px; }
+.chips { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:8px; }
+.chips button { padding:7px 11px; font-size:14px; }
+.chips button.on { background:#ffd400; color:#222; }
+canvas.tap { cursor:crosshair; touch-action:manipulation; }
+.samples figure { margin:0; } .samples figcaption { font-size:11.5px; text-align:center; color:var(--sub); line-height:1.3; margin-top:2px; }
+.mrow { display:grid; grid-template-columns:72px 1fr 88px; gap:8px; align-items:center; margin-top:6px; font-size:14px; }
+.mrow .bar { margin-top:0; } .bar i.no { background:var(--bad); }
+.tok { color:var(--ok); } .tbad { color:var(--bad); }
+.order { font-size:20px; margin:0 0 4px; } .tagfp { font-size:12px; background:#e3f3ec; color:var(--brand); border-radius:20px; padding:3px 8px; vertical-align:middle; }
 footer { text-align:center; font-size:12px; color:var(--sub); padding:0 16px 30px; }
 </style>
 </head>
 <body>
 <header>
   <h1>문앞 판독기</h1>
-  <p>배달·택배 "문 앞 사진", 정말 우리 집 맞나요? AI가 바로 확인해 드려요.</p>
+  <p>배달·택배 "문 앞 사진", 정말 우리 집 맞나요? 호수는 같은데 동이 틀린 오배송까지, AI가 우리 집 문의 생활 흔적으로 확인해 드려요.</p>
 </header>
 <main>
   <div class="tabs" role="tablist">
@@ -66,16 +77,24 @@ footer { text-align:center; font-size:12px; color:var(--sub); padding:0 16px 30p
   <div id="userMode" style="display:grid; gap:14px">
   <section class="card" id="homeCard">
     <h2><span class="num">1</span>우리 집 등록 (처음 한 번)</h2>
-    <label for="unit">우리 집 호수</label>
-    <input type="text" id="unit" inputmode="numeric" placeholder="예: 1203">
-    <label>우리 집 현관 사진 (호수판이 보이게)</label>
-    <img id="homeImg" class="thumb" alt="우리 집 현관 사진" hidden>
+    <div class="row2">
+      <div><label for="dong">동</label><input type="text" id="dong" inputmode="numeric" placeholder="예: 101"></div>
+      <div><label for="unit">호수</label><input type="text" id="unit" inputmode="numeric" placeholder="예: 1203"></div>
+    </div>
+    <label>우리 집 현관 사진 (문 전체와 호수판이 보이게)</label>
+    <img id="homeImg" alt="우리 집 현관 사진" hidden>
     <div class="row" style="margin-top:8px">
       <label class="btn" for="homeFile" style="margin:0">현관 사진 찍기/고르기</label>
       <input type="file" id="homeFile" accept="image/*" capture="environment" hidden>
       <button id="homeSample">예시 집으로 채우기</button>
     </div>
     <p class="small" id="homeState"></p>
+    <div id="markBox" hidden>
+      <p class="hint"><b>우리 집만의 흔적 고르기</b><br>같은 아파트의 문은 다 똑같아 보여도, 우리 집 문에는 <b>도어락 모델, 아이가 붙인 스티커, 흠집, 자석</b> 같은 생활 흔적이 있어요. 아래에서 종류를 고르고 사진 속 그 자리를 눌러 주세요 (2~5곳).</p>
+      <div class="chips" id="labels"><button type="button">도어락</button><button type="button">스티커</button><button type="button">흠집</button><button type="button">자석·장식</button><button type="button">기타 흔적</button></div>
+      <canvas id="markCanvas" class="tap" aria-label="흔적을 고를 현관 사진"></canvas>
+      <div class="row" style="margin-top:8px;align-items:center"><button type="button" id="markClear">모두 지우기</button><span class="small" id="markCount"></span></div>
+    </div>
   </section>
 
   <section class="card">
@@ -88,10 +107,10 @@ footer { text-align:center; font-size:12px; color:var(--sub); padding:0 16px 30p
     </div>
     <p class="small" style="margin-top:10px">예시 배달 사진으로 시험해 보기</p>
     <div class="samples" id="samples">
-      <img src="samples/mine_food.jpg" data-k="mine_food" alt="예시 1: 음식 배달">
-      <img src="samples/mine_box.jpg" data-k="mine_box" alt="예시 2: 택배">
-      <img src="samples/wrong_food.jpg" data-k="wrong_food" alt="예시 3: 음식 배달">
-      <img src="samples/wrong_box.jpg" data-k="wrong_box" alt="예시 4: 택배">
+      <figure><img src="samples/mine_food.jpg" data-k="mine_food" alt="예시 1: 음식 배달"><figcaption>음식 배달</figcaption></figure>
+      <figure><img src="samples/mine_box.jpg" data-k="mine_box" alt="예시 2: 택배"><figcaption>택배</figcaption></figure>
+      <figure><img src="samples/dong_food.jpg" data-k="dong_food" alt="예시 3: 같은 1203호, 다른 동"><figcaption>같은 호수·다른 동</figcaption></figure>
+      <figure><img src="samples/num_box.jpg" data-k="num_box" alt="예시 4: 다른 호수"><figcaption>다른 호수</figcaption></figure>
     </div>
   </section>
 
@@ -102,7 +121,7 @@ footer { text-align:center; font-size:12px; color:var(--sub); padding:0 16px 30p
     <h2><span class="num">3</span>판독 결과</h2>
     <div id="verdict"><div class="big" id="vBig"></div><div id="vSub"></div></div>
     <ul class="ev" id="evidence"></ul>
-    <p class="small" style="margin:12px 0 6px">AI가 찾은 호수판 위치</p>
+    <p class="small" style="margin:12px 0 6px">AI가 사진에서 찾은 호수판과 흔적 위치</p>
     <canvas id="view"></canvas>
     <div id="reportBox" hidden>
       <p class="small" style="margin:14px 0 6px">배달앱·택배사 고객센터에 보낼 문장 (고쳐 써도 돼요)</p>
@@ -119,11 +138,12 @@ footer { text-align:center; font-size:12px; color:var(--sub); padding:0 16px 30p
   </div>
 
   <div id="riderMode" hidden style="display:none; gap:14px">
-    <div class="demo-note">배달앱·택배사가 <b>기사님 앱의 "배달 완료 사진" 단계</b>에 이 AI를 넣으면 이렇게 동작한다는 시연 화면입니다. 실제 배달앱과 연결되어 있지는 않아요.</div>
+    <div class="demo-note">배달앱·택배사가 <b>기사님 앱의 "배달 완료 사진" 단계</b>에 이 AI를 넣으면 이렇게 동작한다는 시연 화면입니다. 고객이 등록한 <b>"문 지문"</b>(흔적 특징값과 벽 색 숫자, 사진 아님)이 주문과 함께 전달된다고 가정합니다. 실제 배달앱과 연결되어 있지는 않아요.</div>
     <section class="card">
-      <h2><span class="num">1</span>주문서의 배달 호수</h2>
-      <input type="text" id="rUnit" inputmode="numeric" value="1203" aria-label="주문서 호수">
-      <p class="small">실제 연계 시에는 주문 정보에서 자동으로 들어옵니다.</p>
+      <h2><span class="num">1</span>주문서의 배달 주소</h2>
+      <p class="order"><b id="rAddr">101동 1203호</b> <span class="tagfp">고객 문 지문 등록됨</span></p>
+      <input type="hidden" id="rUnit" value="1203">
+      <p class="small">실제 연계 시에는 주문 정보와 고객의 문 지문이 자동으로 들어옵니다. (이 시연은 "받는 사람" 화면에 등록한 집을 씁니다. 없으면 예시 집)</p>
     </section>
     <section class="card">
       <h2><span class="num">2</span>배달 완료 사진 찍기</h2>
@@ -133,23 +153,25 @@ footer { text-align:center; font-size:12px; color:var(--sub); padding:0 16px 30p
       </div>
       <p class="small" style="margin-top:10px">예시 사진으로 시험</p>
       <div class="samples" id="rSamples">
-        <img src="samples/mine_food.jpg" data-k="mine_food" alt="예시 1">
-        <img src="samples/mine_box.jpg" data-k="mine_box" alt="예시 2">
-        <img src="samples/wrong_food.jpg" data-k="wrong_food" alt="예시 3">
-        <img src="samples/wrong_box.jpg" data-k="wrong_box" alt="예시 4">
+        <figure><img src="samples/mine_food.jpg" data-k="mine_food" alt="예시 1"><figcaption>음식 배달</figcaption></figure>
+        <figure><img src="samples/mine_box.jpg" data-k="mine_box" alt="예시 2"><figcaption>택배</figcaption></figure>
+        <figure><img src="samples/dong_food.jpg" data-k="dong_food" alt="예시 3"><figcaption>같은 호수·다른 동</figcaption></figure>
+        <figure><img src="samples/num_box.jpg" data-k="num_box" alt="예시 4"><figcaption>다른 호수</figcaption></figure>
       </div>
       <img id="rImg" class="thumb" alt="배달 완료 사진" hidden style="margin-top:10px">
     </section>
     <div id="rProgress" class="small"></div>
     <section class="card" id="rResult" hidden>
       <div id="rVerdict"><div class="big" id="rBig"></div><div id="rSub"></div></div>
+      <ul class="ev" id="rEvidence"></ul>
+      <canvas id="rView" style="margin-top:10px"></canvas>
       <div class="row" style="margin-top:12px" id="rActions"></div>
     </section>
   </div>
 
   <section class="card small">
     <b>개인정보 안심</b><br>
-    사진과 호수는 서버로 보내지 않고 이 휴대폰 브라우저 안에서만 분석·저장합니다. 회원가입도 없습니다.
+    사진·호수·흔적은 서버로 보내지 않고 이 휴대폰 브라우저 안에서만 분석·저장합니다. 회원가입도 없습니다.
     판독은 AI의 추정이라 틀릴 수 있어요. 애매하면 배달 기사님·고객센터에 꼭 확인하세요.
   </section>
 </main>
@@ -158,6 +180,7 @@ footer { text-align:center; font-size:12px; color:var(--sub); padding:0 16px 30p
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/mobilenet@2.1.1/dist/mobilenet.min.js"></script>
+<script src="door.js"></script>
 <script src="app.js"></script>
 <script src="rider.js"></script>
 </body>
