@@ -76,14 +76,20 @@ function prep(el, W = 1600) {
 }
 // 1차: 사진 전체에서 숫자 후보를 넓게 찾고, 2차: 후보 자리만 크게 잘라 한 줄로 다시 읽어 확신도를 올림
 async function readNumbers(el) {
-  const w = await getOCR(); const { canvas, scale } = prep(el, 3000);
+  const w = await getOCR();
+  // 사진 크기에 따라 읽히는 정도가 달라서, 세 가지 배율로 훑고 후보를 모음
+  let cands = [];
   await w.setParameters({ tessedit_pageseg_mode: '11' });
-  const { data } = await w.recognize(canvas);
-  const cands = (data.words || []).map((x) => ({ text: x.text.replace(/\D/g, ''), conf: x.confidence, box: x.bbox }))
-    .filter((x) => /^\d{3,4}$/.test(x.text)).sort((a, b) => b.conf - a.conf).slice(0, 5);
+  for (const W of [2000, 2800, 3600]) {
+    const { canvas, scale } = prep(el, W);
+    const { data } = await w.recognize(canvas);
+    (data.words || []).forEach((x) => { const t = x.text.replace(/\D/g, ''); if (/^\d{3,4}$/.test(t)) cands.push({ text: t, conf: x.confidence, box: x.bbox, canvas, scale }); });
+  }
+  cands = cands.sort((a, b) => b.conf - a.conf).filter((c, i, a) => a.findIndex((d) => d.text === c.text) === i).slice(0, 5);
   const found = [];
   await w.setParameters({ tessedit_pageseg_mode: '7' });
   for (const c of cands) {
+    const { canvas, scale } = c;
     const b = c.box, pw = (b.x1 - b.x0) * 0.35, ph = (b.y1 - b.y0) * 0.5;
     const x0 = Math.max(0, b.x0 - pw), y0 = Math.max(0, b.y0 - ph), cw = Math.min(canvas.width - x0, b.x1 - b.x0 + 2 * pw), chh = Math.min(canvas.height - y0, b.y1 - b.y0 + 2 * ph);
     const k = 140 / chh, z = document.createElement('canvas'); z.width = Math.round(cw * k); z.height = 140;
