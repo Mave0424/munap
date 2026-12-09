@@ -1,0 +1,21 @@
+{
+  "name": "문앞 판독기",
+  "short_name": "문앞판독",
+  "description": "배달·택배 문 앞 사진이 우리 집인지 AI가 확인",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f4f6f5",
+  "theme_color": "#0f7b5f",
+  "lang": "ko",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ],
+  "share_target": {
+    "action": "./share",
+    "method": "POST",
+    "enctype": "multipart/form-data",
+    "params": { "files": [ { "name": "photo", "accept": ["image/*"] } ] }
+  }
+}
